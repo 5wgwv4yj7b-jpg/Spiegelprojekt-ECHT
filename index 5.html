@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Spiegel</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        html, body {
+            width: 100%;
+            height: 100%;
+            background-color: #000;
+            overflow: hidden;
+        }
+        #videoElement {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            object-fit: cover;
+            transform: scaleX(-1);
+            transition: transform 0.25s ease;
+        }
+        #videoElement.unmirrored {
+            transform: scaleX(1);
+        }
+        #toggleBtn {
+            position: fixed;
+            bottom: max(20px, env(safe-area-inset-bottom));
+            left: 50%;
+            transform: translateX(-50%);
+            width: 68px;
+            height: 68px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.22);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1.5px solid rgba(255, 255, 255, 0.4);
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 10;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+            transition: transform 0.15s ease, background-color 0.2s ease;
+        }
+        #toggleBtn:active {
+            transform: translateX(-50%) scale(0.92);
+            background: rgba(255, 255, 255, 0.35);
+        }
+        #toggleBtn svg {
+            width: 30px;
+            height: 30px;
+            stroke: currentColor;
+            stroke-width: 2;
+            fill: none;
+            transition: transform 0.25s ease;
+        }
+        #toggleBtn.flipped svg {
+            transform: scaleX(-1);
+        }
+    </style>
+</head>
+<body>
+
+    <video id="videoElement" autoplay playsinline muted></video>
+
+    <button id="toggleBtn" aria-label="Spiegeln">
+        <!-- Minimalistisches Spiegel-Symbol (zwei gespiegelte Dreiecke mit Trennlinie) -->
+        <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="3" x2="12" y2="21"></line>
+            <polygon points="8 7 3 12 8 17 8 7"></polygon>
+            <polygon points="16 7 21 12 16 17 16 7"></polygon>
+        </svg>
+    </button>
+
+    <script>
+        const video = document.getElementById('videoElement');
+        const toggleBtn = document.getElementById('toggleBtn');
+        let isMirrored = true;
+
+        async function startCamera() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: "user" },
+                    audio: false
+                });
+                video.srcObject = stream;
+            } catch (err) {
+                console.error("Kamera-Fehler:", err);
+            }
+        }
+
+        // Ansicht umschalten beim Klick auf den Button
+        toggleBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            isMirrored = !isMirrored;
+            video.classList.toggle('unmirrored', !isMirrored);
+            toggleBtn.classList.toggle('flipped', !isMirrored);
+        });
+
+        // Vollbild anfordern beim Tippen auf den Bildschirm (falls unterstuetzt)
+        document.body.addEventListener('click', () => {
+            if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+                document.documentElement.requestFullscreen().catch(() => {});
+            }
+        });
+
+        // Display wach halten
+        async function keepAwake() {
+            if ('wakeLock' in navigator) {
+                try {
+                    await navigator.wakeLock.request('screen');
+                } catch (err) {}
+            }
+        }
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+                keepAwake();
+            }
+        });
+
+        startCamera();
+        keepAwake();
+    </script>
+</body>
+</html>
